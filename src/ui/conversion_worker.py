@@ -12,12 +12,14 @@ from core.llm_api import call_llm_api_for_segmentation
 from core.data_models import ParsedTranscription
 from core.elevenlabs_api import ElevenLabsSTTClient
 from core.soniox_api import SonioxClient, SonioxTranscriptionConfig
+from core.deepgram_api import DeepgramClient, DeepgramTranscriptionConfig
 from config import (
     USER_LLM_API_KEY_KEY, DEFAULT_LLM_API_KEY,
     USER_LLM_API_BASE_URL_KEY, DEFAULT_LLM_API_BASE_URL,
     USER_LLM_MODEL_NAME_KEY, DEFAULT_LLM_MODEL_NAME,
     USER_LLM_TEMPERATURE_KEY, DEFAULT_LLM_TEMPERATURE,
-    CLOUD_PROVIDER_ELEVENLABS_WEB, CLOUD_PROVIDER_ELEVENLABS_API, CLOUD_PROVIDER_SONIOX_API
+    CLOUD_PROVIDER_ELEVENLABS_WEB, CLOUD_PROVIDER_ELEVENLABS_API, CLOUD_PROVIDER_SONIOX_API,
+    CLOUD_PROVIDER_DEEPGRAM_API
 )
 
 class WorkerSignals(QObject):
@@ -62,6 +64,7 @@ class ConversionWorker(QObject):
 
         # 初始化Soniox客户端（如果需要）
         self.soniox_client = None
+        self.deepgram_client = None
 
         # 设置信号转发器，用于子组件与主线程通信
         if self.srt_processor and hasattr(self.srt_processor, 'set_signals_forwarder'):
@@ -98,6 +101,14 @@ class ConversionWorker(QObject):
                 self.signals.log_message.emit("已向 Soniox 发送停止信号")
             except Exception as e:
                 self.signals.log_message.emit(f"停止 Soniox 任务时发生错误: {e}")
+
+        # 尝试停止 Deepgram 客户端
+        if self.deepgram_client and hasattr(self.deepgram_client, 'stop_current_task'):
+            try:
+                self.deepgram_client.stop_current_task()
+                self.signals.log_message.emit("已向 Deepgram 发送停止信号")
+            except Exception as e:
+                self.signals.log_message.emit(f"停止 Deepgram 任务时发生错误: {e}")
 
         # 立即发送完成信号，避免长时间阻塞
         # 确保主线程知道我们已经停止
@@ -267,6 +278,26 @@ class ConversionWorker(QObject):
 
                         transcription_data = self.soniox_client.transcribe_audio_file(audio_path, soniox_config)
                         actual_source_format = "soniox"
+
+                    elif provider == CLOUD_PROVIDER_DEEPGRAM_API:
+                        # 使用 Deepgram API
+                        self.signals.log_message.emit("使用Deepgram (API/Paid) 服务")
+
+                        api_key = self.cloud_transcription_params.get("deepgram_api_key")
+                        if not api_key:
+                            api_key = self.cloud_transcription_params.get("api_key")
+
+                        if not api_key:
+                            self.signals.finished.emit("错误：Deepgram API模式需要API密钥。", False); return
+
+                        language = self.cloud_transcription_params.get("deepgram_language", "auto")
+                        deepgram_config = DeepgramTranscriptionConfig(
+                            api_key=api_key,
+                            language=language
+                        )
+                        self.deepgram_client = DeepgramClient(signals_forwarder=self.signals)
+                        transcription_data = self.deepgram_client.transcribe_audio_file(audio_path, deepgram_config)
+                        actual_source_format = "deepgram"
 
                     else:
                         self.signals.finished.emit(f"错误：不支持的服务商 '{provider}'", False); return

@@ -119,6 +119,11 @@ USER_SONIOX_CONTEXT_TERMS_KEY = "user_soniox_context_terms"
 USER_SONIOX_CONTEXT_TEXT_KEY = "user_soniox_context_text"
 USER_SONIOX_CONTEXT_GENERAL_KEY = "user_soniox_context_general"
 
+# Deepgram API 配置
+USER_DEEPGRAM_API_KEY_KEY = "user_deepgram_api_key"
+USER_DEEPGRAM_API_REMEMBER_KEY_KEY = "user_deepgram_api_remember_key"
+USER_DEEPGRAM_LANGUAGE_KEY = "user_deepgram_language"
+
 # 云端转录默认值
 DEFAULT_CLOUD_TRANSCRIPTION_PROVIDER = "elevenlabs_web"  # 默认使用免费版
 
@@ -145,10 +150,16 @@ DEFAULT_SONIOX_CONTEXT_TERMS = ""
 DEFAULT_SONIOX_CONTEXT_TEXT = ""
 DEFAULT_SONIOX_CONTEXT_GENERAL = ""
 
+# Deepgram API 默认值
+DEFAULT_DEEPGRAM_API_KEY = ""
+DEFAULT_DEEPGRAM_API_REMEMBER_KEY = True
+DEFAULT_DEEPGRAM_LANGUAGE = "auto"
+
 # 云端转录服务商枚举
 CLOUD_PROVIDER_ELEVENLABS_WEB = "elevenlabs_web"      # ElevenLabs (Web/Free)
 CLOUD_PROVIDER_ELEVENLABS_API = "elevenlabs_api"      # ElevenLabs (API/Paid)
 CLOUD_PROVIDER_SONIOX_API = "soniox_api"              # Soniox (API/Paid)
+CLOUD_PROVIDER_DEEPGRAM_API = "deepgram_api"          # Deepgram (API/Paid)
 
 # 支持的语言列表 (用于UI下拉框)
 SUPPORTED_LANGUAGES = [
@@ -188,6 +199,62 @@ SONIOX_SUPPORTED_LANGUAGES = [
     ("tr", "土耳其语"),
     ("th", "泰语"),
     ("vi", "越南语")
+]
+
+# Deepgram 支持的语言 (参考官方文档)
+DEEPGRAM_SUPPORTED_LANGUAGES = [
+    ("auto", "自动检测"),
+    ("en", "英语(通用)"),
+    ("en-US", "英语(美国)"),
+    ("en-GB", "英语(英国)"),
+    ("en-AU", "英语(澳大利亚)"),
+    ("en-NZ", "英语(新西兰)"),
+    ("en-IN", "英语(印度)"),
+    ("zh", "中文(通用)"),
+    ("zh-CN", "中文(简体)"),
+    ("zh-TW", "中文(繁体)"),
+    ("ja", "日语"),
+    ("ko", "韩语"),
+    ("es", "西班牙语(通用)"),
+    ("es-ES", "西班牙语(西班牙)"),
+    ("es-419", "西班牙语(拉美)"),
+    ("fr", "法语(通用)"),
+    ("fr-CA", "法语(加拿大)"),
+    ("de", "德语"),
+    ("it", "意大利语"),
+    ("pt", "葡萄牙语(通用)"),
+    ("pt-BR", "葡萄牙语(巴西)"),
+    ("pt-PT", "葡萄牙语(葡萄牙)"),
+    ("nl", "荷兰语"),
+    ("ru", "俄语"),
+    ("ar", "阿拉伯语"),
+    ("hi", "印地语"),
+    ("id", "印尼语"),
+    ("ms", "马来语"),
+    ("th", "泰语"),
+    ("vi", "越南语"),
+    ("tr", "土耳其语"),
+    ("pl", "波兰语"),
+    ("sv", "瑞典语"),
+    ("no", "挪威语"),
+    ("da", "丹麦语"),
+    ("fi", "芬兰语"),
+    ("cs", "捷克语"),
+    ("el", "希腊语"),
+    ("he", "希伯来语"),
+    ("hu", "匈牙利语"),
+    ("ro", "罗马尼亚语"),
+    ("sk", "斯洛伐克语"),
+    ("uk", "乌克兰语"),
+    ("bg", "保加利亚语"),
+    ("hr", "克罗地亚语"),
+    ("sr", "塞尔维亚语"),
+    ("sl", "斯洛文尼亚语"),
+    ("et", "爱沙尼亚语"),
+    ("lv", "拉脱维亚语"),
+    ("lt", "立陶宛语"),
+    ("af", "南非荷兰语"),
+    ("ca", "加泰罗尼亚语")
 ]
 
 # --- 背景管理配置项键名和默认值 ---
