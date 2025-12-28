@@ -28,11 +28,16 @@ from config import (
     DEFAULT_SONIOX_CONTEXT_TERMS,
     DEFAULT_SONIOX_CONTEXT_TEXT,
     DEFAULT_SONIOX_CONTEXT_GENERAL,
+    DEFAULT_DEEPGRAM_API_KEY,
+    DEFAULT_DEEPGRAM_API_REMEMBER_KEY,
+    DEFAULT_DEEPGRAM_LANGUAGE,
     CLOUD_PROVIDER_ELEVENLABS_WEB,
     CLOUD_PROVIDER_ELEVENLABS_API,
     CLOUD_PROVIDER_SONIOX_API,
+    CLOUD_PROVIDER_DEEPGRAM_API,
     SUPPORTED_LANGUAGES,
     SONIOX_SUPPORTED_LANGUAGES,
+    DEEPGRAM_SUPPORTED_LANGUAGES,
     DEFAULT_LLM_API_KEY,
     DEFAULT_LLM_API_BASE_URL,
     DEFAULT_LLM_MODEL_NAME,
@@ -44,6 +49,7 @@ from config import (
 )
 from core.elevenlabs_api import ElevenLabsSTTClient
 from core.soniox_api import SonioxClient
+from core.deepgram_api import DeepgramClient
 from core.llm_api import call_llm_api_for_segmentation
 
 # [新增] 导入 OCR 模块
@@ -646,6 +652,7 @@ class CloudTranscriptionDialog(QDialog):
         # API客户端实例
         self.elevenlabs_client = None
         self.soniox_client = None
+        self.deepgram_client = None
 
         # 台本导入相关状态
         self.has_script = False
@@ -662,7 +669,8 @@ class CloudTranscriptionDialog(QDialog):
         self.DIALOG_SIZES = {
             0: (900, 650),  # Web版
             1: (900, 750),  # API版
-            2: (980, 850)   # Soniox版
+            2: (980, 850),  # Soniox版
+            3: (900, 720)   # Deepgram版
         }
 
         # 窗口属性
@@ -861,7 +869,8 @@ class CloudTranscriptionDialog(QDialog):
         self.provider_combo.addItems([
             "ElevenLabs (Web/免费) - 免费在线版",
             "ElevenLabs (API/付费) - 官方API版",
-            "Soniox (API/付费) - 官方API版"
+            "Soniox (API/付费) - 官方API版",
+            "Deepgram (API/付费) - 官方API版"
         ])
         self.provider_combo.setMinimumHeight(38)
         self.provider_combo.setStyleSheet(self._get_combo_style())
@@ -886,6 +895,7 @@ class CloudTranscriptionDialog(QDialog):
         self._create_elevenlabs_web_config()
         self._create_elevenlabs_api_config()
         self._create_soniox_api_config()
+        self._create_deepgram_api_config()
 
         group_layout.addWidget(self.config_stack)
         layout.addWidget(config_group)
@@ -1179,6 +1189,72 @@ class CloudTranscriptionDialog(QDialog):
 
         for i in range(4):
             main_layout.setColumnStretch(i, 1)
+
+        self.config_stack.addWidget(page)
+
+    def _create_deepgram_api_config(self):
+        """Page 3: Deepgram API"""
+        page = QWidget()
+        layout = QGridLayout(page)
+        layout.setContentsMargins(10, 0, 10, 0)
+        layout.setSpacing(15)
+        label_font = QFont('楷体', 15, QFont.Weight.Bold)
+
+        # Row 0: API Key
+        lbl_key = CustomLabel("API Key:")
+        lbl_key.setFont(label_font)
+        lbl_key.setCustomColors(self.param_label_main_color, self.param_label_stroke_color)
+
+        key_box = QHBoxLayout()
+        key_box.setSpacing(10)
+        self.deepgram_api_key_edit = QLineEdit()
+        self.deepgram_api_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self.deepgram_api_key_edit.setStyleSheet(self._get_input_style())
+        self.deepgram_api_key_edit.setMinimumHeight(38)
+
+        self.deepgram_api_key_toggle = QPushButton()
+        self.deepgram_api_key_toggle.setFixedSize(38, 38)
+        self._setup_eye_button(self.deepgram_api_key_toggle)
+        self.deepgram_api_key_toggle.clicked.connect(
+            lambda: self._toggle_visibility(self.deepgram_api_key_edit, self.deepgram_api_key_toggle)
+        )
+
+        key_box.addWidget(self.deepgram_api_key_edit)
+        key_box.addWidget(self.deepgram_api_key_toggle)
+
+        layout.addWidget(lbl_key, 0, 0)
+        layout.addLayout(key_box, 0, 1, 1, 3)
+
+        # Row 1: 记住 & 测试
+        self.deepgram_api_remember_check = StrokeCheckBoxWidget("记住API密钥")
+        self.deepgram_api_remember_check.setChecked(True)
+        self.deepgram_api_test_button = QPushButton("测试连接")
+        self.deepgram_api_test_button.setFixedSize(100, 34)
+        self.deepgram_api_test_button.setStyleSheet(self._get_btn_style())
+        self.deepgram_api_test_button.clicked.connect(self._test_deepgram_api_connection)
+
+        remember_layout = QHBoxLayout()
+        remember_layout.addWidget(self.deepgram_api_remember_check)
+        remember_layout.addStretch()
+        remember_layout.addWidget(self.deepgram_api_test_button)
+
+        layout.addLayout(remember_layout, 1, 1, 1, 2)
+
+        # Row 2: 语言
+        lbl_lang = CustomLabel("转录语言:")
+        lbl_lang.setFont(label_font)
+        lbl_lang.setCustomColors(self.param_label_main_color, self.param_label_stroke_color)
+
+        self.deepgram_language_combo = QComboBox()
+        self.deepgram_language_combo.addItems([name for _, name in DEEPGRAM_SUPPORTED_LANGUAGES])
+        self.deepgram_language_combo.setStyleSheet(self._get_combo_style())
+        self.deepgram_language_combo.setMinimumHeight(38)
+
+        layout.addWidget(lbl_lang, 2, 0)
+        layout.addWidget(self.deepgram_language_combo, 2, 1)
+
+        layout.setColumnStretch(1, 1)
+        layout.setRowStretch(3, 1)
 
         self.config_stack.addWidget(page)
 
@@ -1668,6 +1744,18 @@ class CloudTranscriptionDialog(QDialog):
         if hasattr(self, 'soniox_language_identification_check'):
             self.soniox_language_identification_check.setChecked(self.current_settings.get('soniox_enable_language_identification', True))
 
+        # 5. 加载 Deepgram API 配置
+        if hasattr(self, 'deepgram_api_key_edit'):
+            self.deepgram_api_key_edit.setText(self.current_settings.get('deepgram_api_key', ''))
+        if hasattr(self, 'deepgram_api_remember_check'):
+            self.deepgram_api_remember_check.setChecked(self.current_settings.get('deepgram_api_remember_key', True))
+        if hasattr(self, 'deepgram_language_combo'):
+            language = self.current_settings.get('deepgram_language', 'auto')
+            for i, (code, _) in enumerate(DEEPGRAM_SUPPORTED_LANGUAGES):
+                if code == language:
+                    self.deepgram_language_combo.setCurrentIndex(i)
+                    break
+
         # === 修改开始：针对 Context 相关控件，强制清空 ===
         if hasattr(self, 'soniox_terms_edit'):
             self.soniox_terms_edit.clear()  # 强制设为空字符串，不读取历史配置
@@ -1771,7 +1859,12 @@ class CloudTranscriptionDialog(QDialog):
         self._confirmed = True  # 标记已确认
 
         idx = self.provider_combo.currentIndex()
-        providers = [CLOUD_PROVIDER_ELEVENLABS_WEB, CLOUD_PROVIDER_ELEVENLABS_API, CLOUD_PROVIDER_SONIOX_API]
+        providers = [
+            CLOUD_PROVIDER_ELEVENLABS_WEB,
+            CLOUD_PROVIDER_ELEVENLABS_API,
+            CLOUD_PROVIDER_SONIOX_API,
+            CLOUD_PROVIDER_DEEPGRAM_API
+        ]
         current_provider = providers[idx]
         
         # 基于现有配置创建副本
@@ -1875,6 +1968,27 @@ class CloudTranscriptionDialog(QDialog):
 
                 'soniox_context_general': []
             })
+
+        # 4. 收集 Deepgram API 数据
+        if hasattr(self, 'deepgram_api_key_edit'):
+            dg_key = self.deepgram_api_key_edit.text().strip()
+            dg_remember = self.deepgram_api_remember_check.isChecked()
+
+            if current_provider == CLOUD_PROVIDER_DEEPGRAM_API and not dg_key:
+                self._confirmed = False
+                return QMessageBox.warning(self, "警告", "请输入 Deepgram API Key")
+
+            if current_provider == CLOUD_PROVIDER_DEEPGRAM_API:
+                settings.update({
+                    'api_key': dg_key,
+                    'deepgram_language': DEEPGRAM_SUPPORTED_LANGUAGES[self.deepgram_language_combo.currentIndex()][0]
+                })
+
+            settings.update({
+                'deepgram_api_key': dg_key if dg_remember else "",
+                'deepgram_api_remember_key': dg_remember,
+                'deepgram_language': DEEPGRAM_SUPPORTED_LANGUAGES[self.deepgram_language_combo.currentIndex()][0]
+            })
             
         self.settings_confirmed.emit(settings)
         self.accept()
@@ -1930,6 +2044,24 @@ class CloudTranscriptionDialog(QDialog):
                 error_msg = f"测试连接异常: {e}"
                 # 使用信号发射错误到主线程
                 self.api_test_finished.emit(self.soniox_api_test_button, False, error_msg)
+
+        import threading
+        thread = threading.Thread(target=task, daemon=True)
+        thread.start()
+
+    def _test_deepgram_api_connection(self):
+        key = self.deepgram_api_key_edit.text().strip()
+        if not key: return QMessageBox.warning(self, "警告", "请先输入API密钥")
+        self.deepgram_api_test_button.setEnabled(False); self.deepgram_api_test_button.setText("测试中")
+
+        def task():
+            try:
+                client = self.deepgram_client or DeepgramClient()
+                ok, msg = client.test_connection(key)
+                self.api_test_finished.emit(self.deepgram_api_test_button, ok, msg)
+            except Exception as e:
+                error_msg = f"测试连接异常: {e}"
+                self.api_test_finished.emit(self.deepgram_api_test_button, False, error_msg)
 
         import threading
         thread = threading.Thread(target=task, daemon=True)
@@ -2146,6 +2278,15 @@ class CloudTranscriptionDialog(QDialog):
                 key = self.soniox_api_key_edit.text().strip()
                 # 如果勾选记住，则保存Key；否则保存空字符串(清空)
                 settings['soniox_api_key'] = key if is_remember else ""
+
+        # 3. 保存 Deepgram API Key
+        if hasattr(self, 'deepgram_api_remember_check'):
+            is_remember = self.deepgram_api_remember_check.isChecked()
+            settings['deepgram_api_remember_key'] = is_remember
+
+            if hasattr(self, 'deepgram_api_key_edit'):
+                key = self.deepgram_api_key_edit.text().strip()
+                settings['deepgram_api_key'] = key if is_remember else ""
         
         # 触发父窗口保存到磁盘
         if hasattr(self.parent_window, 'save_config'):

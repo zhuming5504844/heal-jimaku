@@ -49,6 +49,8 @@ from config import (
     USER_SONIOX_LANGUAGE_HINTS_KEY, USER_SONIOX_ENABLE_SPEAKER_DIARIZATION_KEY,
     USER_SONIOX_ENABLE_LANGUAGE_IDENTIFICATION_KEY, USER_SONIOX_CONTEXT_TERMS_KEY,
     USER_SONIOX_CONTEXT_TEXT_KEY, USER_SONIOX_CONTEXT_GENERAL_KEY,
+    USER_DEEPGRAM_API_KEY_KEY, USER_DEEPGRAM_API_REMEMBER_KEY_KEY,
+    USER_DEEPGRAM_LANGUAGE_KEY,
     DEFAULT_CLOUD_TRANSCRIPTION_PROVIDER,
     DEFAULT_ELEVENLABS_API_KEY, DEFAULT_ELEVENLABS_API_REMEMBER_KEY,
     DEFAULT_ELEVENLABS_API_LANGUAGE, DEFAULT_ELEVENLABS_API_NUM_SPEAKERS,
@@ -56,7 +58,9 @@ from config import (
     DEFAULT_SONIOX_API_KEY, DEFAULT_SONIOX_API_REMEMBER_KEY,
     DEFAULT_SONIOX_LANGUAGE_HINTS, DEFAULT_SONIOX_ENABLE_SPEAKER_DIARIZATION,
     DEFAULT_SONIOX_ENABLE_LANGUAGE_IDENTIFICATION, DEFAULT_SONIOX_CONTEXT_TERMS,
-    DEFAULT_SONIOX_CONTEXT_TEXT, DEFAULT_SONIOX_CONTEXT_GENERAL
+    DEFAULT_SONIOX_CONTEXT_TEXT, DEFAULT_SONIOX_CONTEXT_GENERAL,
+    DEFAULT_DEEPGRAM_API_KEY, DEFAULT_DEEPGRAM_API_REMEMBER_KEY,
+    DEFAULT_DEEPGRAM_LANGUAGE
 )
 
 from utils.file_utils import resource_path
@@ -1430,7 +1434,8 @@ class HealJimakuApp(QMainWindow):
         format_map = {
             'elevenlabs_web': 'elevenlabs',
             'elevenlabs_api': 'elevenlabs_api',
-            'soniox_api': 'soniox'
+            'soniox_api': 'soniox',
+            'deepgram_api': 'deepgram'
         }
         return format_map.get(provider, 'elevenlabs')
 
@@ -1675,6 +1680,9 @@ class HealJimakuApp(QMainWindow):
                 'soniox_context_terms': self.config.get('user_soniox_context_terms', DEFAULT_SONIOX_CONTEXT_TERMS),
                 'soniox_context_text': self.config.get('user_soniox_context_text', DEFAULT_SONIOX_CONTEXT_TEXT),
                 'soniox_context_general': self.config.get('user_soniox_context_general', DEFAULT_SONIOX_CONTEXT_GENERAL),
+                'deepgram_api_key': self.config.get('user_deepgram_api_key', DEFAULT_DEEPGRAM_API_KEY),
+                'deepgram_api_remember_key': self.config.get('user_deepgram_api_remember_key', DEFAULT_DEEPGRAM_API_REMEMBER_KEY),
+                'deepgram_language': self.config.get('user_deepgram_language', DEFAULT_DEEPGRAM_LANGUAGE),
             }
             # 使用新的LLM配置系统获取当前配置
             current_profile = app_config.get_current_llm_profile(self.config)
@@ -1756,6 +1764,9 @@ class HealJimakuApp(QMainWindow):
                 'soniox_context_terms': DEFAULT_SONIOX_CONTEXT_TERMS,
                 'soniox_context_text': DEFAULT_SONIOX_CONTEXT_TEXT,
                 'soniox_context_general': DEFAULT_SONIOX_CONTEXT_GENERAL,
+                'deepgram_api_key': DEFAULT_DEEPGRAM_API_KEY,
+                'deepgram_api_remember_key': DEFAULT_DEEPGRAM_API_REMEMBER_KEY,
+                'deepgram_language': DEFAULT_DEEPGRAM_LANGUAGE,
              }
             self.llm_advanced_settings = {
                 USER_LLM_API_BASE_URL_KEY: DEFAULT_LLM_API_BASE_URL, USER_LLM_MODEL_NAME_KEY: DEFAULT_LLM_MODEL_NAME,
@@ -1847,6 +1858,15 @@ class HealJimakuApp(QMainWindow):
             self.config[USER_SONIOX_CONTEXT_TERMS_KEY] = self.cloud_transcription_settings.get('soniox_context_terms', '')
             self.config[USER_SONIOX_CONTEXT_TEXT_KEY] = self.cloud_transcription_settings.get('soniox_context_text', '')
             self.config[USER_SONIOX_CONTEXT_GENERAL_KEY] = self.cloud_transcription_settings.get('soniox_context_general', '')
+
+            dg_remember = self.cloud_transcription_settings.get('deepgram_api_remember_key', False)
+            self.config[USER_DEEPGRAM_API_REMEMBER_KEY_KEY] = dg_remember
+            if dg_remember:
+                self.config[USER_DEEPGRAM_API_KEY_KEY] = self.cloud_transcription_settings.get('deepgram_api_key', '')
+            else:
+                self.config[USER_DEEPGRAM_API_KEY_KEY] = ''
+
+            self.config[USER_DEEPGRAM_LANGUAGE_KEY] = self.cloud_transcription_settings.get('deepgram_language', 'auto')
         
         self.config[USER_LLM_API_BASE_URL_KEY] = self.llm_advanced_settings.get(USER_LLM_API_BASE_URL_KEY, DEFAULT_LLM_API_BASE_URL)
         self.config[USER_LLM_MODEL_NAME_KEY] = self.llm_advanced_settings.get(USER_LLM_MODEL_NAME_KEY, DEFAULT_LLM_MODEL_NAME)
